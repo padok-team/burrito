@@ -158,7 +158,7 @@ func (a *API) encryptSingleFile(filePath string) error {
 	if err == nil {
 		// Decryption succeeded, so the file is already encrypted
 		log.Infof("Skipping already encrypted file: %s", filePath)
-		return fmt.Errorf("file already encrypted")
+		return ErrFileAlreadyEncrypted
 	}
 
 	// Decryption failed, so the file is likely not encrypted. Encrypt it.
