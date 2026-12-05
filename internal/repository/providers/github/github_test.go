@@ -152,3 +152,40 @@ func TestGithub_GetAPIProvider_BuildsClientForClassicAndEnterprise(t *testing.T)
 		})
 	}
 }
+
+func TestGithub_GetEventFromWebhookPayload_PingEvent(t *testing.T) {
+	payloadBytes, err := os.ReadFile("testdata/github-ping-event.json")
+	if err != nil {
+		t.Fatalf("failed to read payload file: %v", err)
+	}
+
+	req, err := http.NewRequest("POST", "/", bytes.NewBuffer(payloadBytes))
+	if err != nil {
+		t.Fatalf("failed to create request: %v", err)
+	}
+
+	secret := "test-secret"
+	github := &github.Github{
+		Config: credentials.Credential{
+			WebhookSecret: secret,
+		},
+	}
+	webhookProvider, err := github.GetWebhookProvider()
+	assert.NoError(t, err)
+
+	req.Header.Set("X-GitHub-Event", "ping")
+
+	mac := hmac.New(sha1.New, []byte(secret))
+	_, err = mac.Write(payloadBytes)
+	assert.NoError(t, err)
+	req.Header.Set("X-Hub-Signature", fmt.Sprintf("sha1=%s", hex.EncodeToString(mac.Sum(nil))))
+
+	parsed, ok := webhookProvider.ParseWebhookPayload(req)
+	assert.True(t, ok)
+	// GitHub sends a ping when a webhook is created; it must be accepted
+	evt, err := webhookProvider.GetEventFromWebhookPayload(parsed)
+	assert.NoError(t, err)
+	if assert.NotNil(t, evt) {
+		assert.NoError(t, evt.Handle(nil))
+	}
+}
