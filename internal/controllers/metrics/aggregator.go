@@ -2,6 +2,7 @@ package metrics
 
 import (
 	"context"
+	"sync"
 	"time"
 
 	configv1alpha1 "github.com/padok-team/burrito/api/v1alpha1"
@@ -18,6 +19,7 @@ const (
 type MetricsAggregator struct {
 	client   client.Client
 	stopCh   chan struct{}
+	stopOnce sync.Once
 	interval time.Duration
 }
 
@@ -52,7 +54,9 @@ func (ma *MetricsAggregator) Start(ctx context.Context) {
 }
 
 func (ma *MetricsAggregator) Stop() {
-	close(ma.stopCh)
+	ma.stopOnce.Do(func() {
+		close(ma.stopCh)
+	})
 }
 
 func (ma *MetricsAggregator) aggregate(ctx context.Context) {
