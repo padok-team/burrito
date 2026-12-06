@@ -53,9 +53,11 @@ func managedByLabelSelectorValues(layer *configv1alpha1.TerraformLayer) []string
 func (r *Reconciler) getRun(layer *configv1alpha1.TerraformLayer, revision string, action Action) configv1alpha1.TerraformRun {
 	artifact := configv1alpha1.Artifact{}
 	if action == ApplyAction {
-		run := strings.Split(layer.Annotations[annotations.LastPlanRun], "/")
-		artifact.Attempt = run[1]
-		artifact.Run = run[0]
+		parts := strings.Split(layer.Annotations[annotations.LastPlanRun], "/")
+		if len(parts) == 2 && parts[0] != "" && parts[1] != "" {
+			artifact.Run = parts[0]
+			artifact.Attempt = parts[1]
+		}
 	}
 	return configv1alpha1.TerraformRun{
 		ObjectMeta: metav1.ObjectMeta{
