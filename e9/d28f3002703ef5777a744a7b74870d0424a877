@@ -1,0 +1,49 @@
+go.mod
+  s_d5f90831ce3443::t_dbd87bc052a48a 5,20,32,166
+.github/workflows/build-and-push.yaml
+  s_d5f90831ce3443::t_dbd87bc052a48a 68,71,74,82,101,119,126,152,175
+.github/workflows/ci.yaml
+  s_d5f90831ce3443::t_dbd87bc052a48a 38,46,50,63,79
+.github/workflows/conventional-commits.yaml
+  s_d5f90831ce3443::t_dbd87bc052a48a 19
+.github/workflows/helm.yaml
+  s_d5f90831ce3443::t_dbd87bc052a48a 102,105
+.github/workflows/trivy.yaml
+  s_d5f90831ce3443::t_dbd87bc052a48a 38,46,79,88
+mise.toml
+  s_d5f90831ce3443::t_dbd87bc052a48a 3-5,8-9,11,13,16
+.github/workflows/ci-frontend.yaml
+  s_d5f90831ce3443::t_dbd87bc052a48a 25,39
+package.json
+  s_d5f90831ce3443::t_dbd87bc052a48a 16-17
+pyproject.toml
+  s_d5f90831ce3443::t_dbd87bc052a48a 7
+.github/workflows/docs.yaml
+  s_d5f90831ce3443::t_dbd87bc052a48a 46
+.github/workflows/zizmor.yaml
+  s_d5f90831ce3443::t_dbd87bc052a48a 23
+go.sum
+  s_d5f90831ce3443::t_d3b60f48e31440 187-188,356-357,366-367
+pnpm-lock.yaml
+  s_d5f90831ce3443::t_a74c17ad015a25 170-171,173-174,186-187,191-192,195-196,199-200,207-208,211-212,215-216,219-220,227-228,231-232,235-236,239-240,251-252,592,594-599,607,609,612,614,617,619,624,626,629,631,634,636-639,641,643,645-646,650,657,659,663,666,673,675-676,681,683,686,694,929
+ui/pnpm-lock.yaml
+  s_d5f90831ce3443::t_1c1874e320774e 236,1819-1820,1823-1824,1828-1831,3426,3432-3433
+uv.lock
+  s_d5f90831ce3443::t_34024f815b9fa8 17,307,320,322-329,334,336,338
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e9d28f3002703ef5777a744a7b74870d0424a877",
+  "prompts": {},
+  "sessions": {
+    "s_d5f90831ce3443": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "571f43c6-fef0-4574-885c-9e3ea77b2b70",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Claude Haiku 4.5 <noreply@anthropic.com>"
+    }
+  }
+}
