@@ -1,0 +1,37 @@
+api/v1alpha1/terraformlayer_types.go
+  s_53de739df253b4::t_6b69b28836bebe 33-43
+docs/user-guide/additional-trigger-path.md
+  s_53de739df253b4::t_6b69b28836bebe 1-88
+manifests/crds/config.terraform.padok.cloud_terraformlayers.yaml
+  s_53de739df253b4::t_6b69b28836bebe 67-70
+manifests/install.yaml
+  s_53de739df253b4::t_6b69b28836bebe 67-70
+api/v1alpha1/zz_generated.deepcopy.go
+  s_53de739df253b4::t_6b69b28836bebe 462-466
+internal/controllers/terraformlayer/conditions_test.go
+  s_53de739df253b4::t_6b69b28836bebe 4,9-10,14,16-19,21-119,121,124-126,131-179
+go.mod
+  s_53de739df253b4::t_b57c740657b0d1 3,5,8,10-12,19-20,24-25,29-32,38-40,44,48,61-62,83,86-87,97-99,107,112,121,128,130,132-137,140-142,145-146,149-209,212-213
+  s_53de739df253b4::t_6b69b28836bebe 64-65,67-70
+  s_53de739df253b4::t_98c1c1473854ac 63,71-73,82,215-216
+deploy/charts/burrito/templates/crds/config.terraform.padok.cloud_terraformlayers.yaml
+  s_53de739df253b4::t_6b69b28836bebe 68-71
+go.sum
+  s_53de739df253b4::t_f3f3cee3c0e26e 5-10,19-20,25-26,35-36,43-44,74-75,78-89,92-109,128,135-136,156-157,162-163,178-179,182-185,193-200,237-238,241-244,264-267,272-273,282-285,287,302-303,326-329,334-335,381-382,384-385,391,393-394,422-423,426-427,430-431,434-449,468-469,475-476,487-488,498-499,521-522,532-533,545-548,555-556,562-563,568-571,587,590-597,600-605,610-611
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8c16d4b587d0e838395f76faa53eabf58a379a4b",
+  "prompts": {},
+  "sessions": {
+    "s_53de739df253b4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ed218318-bc6f-4a57-96f0-2aa849315eec",
+        "model": "claude-haiku-4-5-20251001"
+      },
+      "human_author": "Claude Haiku 4.5 <noreply@anthropic.com>"
+    }
+  }
+}
