@@ -10,6 +10,8 @@
     ":semanticPrefixFixDepsChoreOthers"
   ],
   "commitMessageLowerCase": "auto",
+  "prHourlyLimit": 10,
+  "minimumReleaseAge": "3 days",
   "packageRules": [
     {
       "matchManagers": [
@@ -43,7 +45,7 @@
       "separateMajorMinor": false,
       "separateMinorPatch": false,
       "pinDigests": true,
-      "commitMessagePrefix": "chore(docker):",
+      "semanticCommitScope": "docker",
       "groupName": "Docker images",
       "groupSlug": "docker-all",
       "addLabels": [
@@ -58,6 +60,18 @@
       "groupSlug": "ui-dependencies",
       "addLabels": [
         "ui"
+      ]
+    },
+    {
+      "matchFileNames": [
+        "mise.toml"
+      ],
+      "separateMajorMinor": false,
+      "separateMinorPatch": false,
+      "groupName": "mise tools",
+      "groupSlug": "mise-tools",
+      "addLabels": [
+        "mise"
       ]
     },
     {

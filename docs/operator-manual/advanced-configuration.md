@@ -13,7 +13,7 @@ They can be set in the Helm chart [values](https://github.com/padok-team/burrito
 |      `BURRITO_CONTROLLER_TIMERS_ONERROR`       | period between two runners launch when an error occurred in the controllers |                `1m`                |
 |     `BURRITO_CONTROLLER_TIMERS_WAITACTION`     |          period between two runners launch when a layer is locked           |                `1m`                |
 | `BURRITO_CONTROLLER_TIMERS_FAILUREGRACEPERIOD` |   initial time before retry, goes exponential function of number failure    |               `15s`                |
-|    `BURRITO_CONTROLLER_TERRAFORMMAXRETRIES`    |   default number of retries for terraform runs (can be overriden in CRDs)   |                `5`                 |
+|    `BURRITO_CONTROLLER_TERRAFORMMAXRETRIES`    |  default number of retries for terraform runs (can be overridden in CRDs)   |                `5`                 |
 |  `BURRITO_CONTROLLER_LEADERELECTION_ENABLED`   |                  whether leader election is enabled or not                  |               `true`               |
 |     `BURRITO_CONTROLLER_LEADERELECTION_ID`     |                      lease id used for leader election                      |  `6d185457.terraform.padok.cloud`  |
 |  `BURRITO_CONTROLLER_HEALTHPROBEBINDADDRESS`   |     address to bind the health probe server embedded in the controllers     |              `:8081`               |
@@ -21,6 +21,13 @@ They can be set in the Helm chart [values](https://github.com/padok-team/burrito
 |   `BURRITO_CONTROLLER_KUBERNETESWEBHOOKPORT`   |   port used by the validating webhook server embedded in the controllers    |               `9443`               |
 |   `BURRITO_CONTROLLER_MAXCONCURRENTRECONCILES` |    number of parallel resource reconciliation performed by the contoller    |                `0`                 |
 |   `BURRITO_CONTROLLER_MAXCONCURRENTRUNNERPODS` | maximum number for pods that run in parallel to perform plan/apply (0=inf)  |                `0`                 |
+|        `BURRITO_CONTROLLER_LOGFORMAT`          |           log format for the controller, either `text` or `json`            |               `text`               |
+
+## Datastore's configuration
+
+|      Environment variable       |                      Description                      | Default |
+| :-----------------------------: | :---------------------------------------------------: | :-----: |
+|  `BURRITO_DATASTORE_LOGFORMAT`  | log format for the datastore, either `text` or `json` | `text`  |
 
 ## Server's configuration
 

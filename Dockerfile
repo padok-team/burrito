@@ -1,23 +1,23 @@
-# syntax=docker/dockerfile:1.25.0@sha256:0adf442eae370b6087e08edc7c50b552d80ddf261576f4ebd6421006b2461f12
+# syntax=docker/dockerfile:1.27.0@sha256:bde3983e9c939224420ddaf6b784cc30e09b035a4dea01f581230c50809f372e
 
 # Build Burrito UI
 
-FROM docker.io/library/node:24.18.0@sha256:5711a0d445a1af54af9589066c646df387d1831a608226f4cd694fc59e745059 AS builder-ui
+FROM ghcr.io/pnpm/pnpm:12.1.0@sha256:ec6618319de79790b7872fdf1444cbf9a4ab263b3f17ca973ec0798870a8b594 AS builder-ui
 
 WORKDIR /workspace
 # Copy the node modules manifests
-COPY ui/package.json ui/yarn.lock ./
+COPY ui/package.json ui/pnpm-lock.yaml ui/pnpm-workspace.yaml ./
 # Install build dependencies
-RUN yarn install --frozen-lockfile
+RUN pnpm install --frozen-lockfile
 
 # Copy the UI source
 COPY ui .
 # Set the API base URL
 ENV VITE_API_BASE_URL=/api
-RUN yarn build
+RUN pnpm run build
 
 # Build the manager binary
-FROM docker.io/library/golang:1.26.5-alpine@sha256:0178a641fbb4858c5f1b48e34bdaabe0350a330a1b1149aabd498d0699ff5fb2 AS builder
+FROM docker.io/library/golang:1.27.1-alpine@sha256:cf6fca6641884b8433441b2b0652976f975e1d0fdd26d177eaaf8596087f3125 AS builder
 ARG TARGETOS
 ARG TARGETARCH
 ARG PACKAGE=github.com/padok-team/burrito

@@ -54,3 +54,8 @@ credentials/
 
 test-repo/
 TIltfile
+
+node_modules/
+# Documentation artefacts
+site/
+.cache/
