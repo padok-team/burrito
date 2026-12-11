@@ -1801,6 +1801,7 @@
 <li>the other namespaces (<code>tenant-namespace-[1-3]</code> on the schema) where <code>TerraformRepository</code>, <code>TerraformLayer</code>, <code>TerraformRun</code> and <code>TerraformPullRequest</code> resources live and where burrito spawns runner pods for Terraform <code>plan</code> and <code>apply</code> actions.</li>
 </ul>
 <p>Thanks to Kubernetes native RBAC system you can restrict access for your users only to the namespaces their burrito resources live.</p>
+<p>Tenant service accounts (the default <code>burrito-runner</code> and those declared under <code>tenants[].serviceAccounts</code>) are registered in the datastore's <code>tenantServiceAccounts</code> configuration: they can only read and write datastore artifacts (bundles, logs, plans, state graphs) of their own namespace. Service accounts listed in <code>config.burrito.datastore.serviceAccounts</code> (the controllers and the server by default) can access every namespace, so don't add tenant service accounts there.</p>
 <h2 id="configuring-multi-tenancy-with-the-helm-chart">Configuring multi-tenancy with the Helm chart<a class="headerlink" href="#configuring-multi-tenancy-with-the-helm-chart" title="Permanent link">&para;</a></h2>
 <h3 id="1-configure-basic-tenants">1. Configure basic tenants<a class="headerlink" href="#1-configure-basic-tenants" title="Permanent link">&para;</a></h3>
 <p>In the <code>values.yaml</code> of the <a href="../../installation/with-helm/">Helm chart</a>, add the following:</p>
