@@ -1,0 +1,20 @@
+renovate.json
+  s_641408f4c1280e::t_2461dc24bb05d4 78-89
+  s_641408f4c1280e::t_a3220c58229e61 77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "228c20c21f858248bff99461d1f87d3956c791cd",
+  "prompts": {},
+  "sessions": {
+    "s_641408f4c1280e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7d106fcf-9d0c-43a8-98c5-15389946d366",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Claude Haiku 4.5 <noreply@anthropic.com>"
+    }
+  }
+}
