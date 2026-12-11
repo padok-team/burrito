@@ -1,0 +1,141 @@
+.claude/settings.json
+  s_53de739df253b4::t_8a4a7dd34b0a0b 6
+.github/workflows/build-and-push.yaml
+  s_53de739df253b4::t_39565679b2bb97 30-31,35-36,68,71,114-116,126
+.github/workflows/ci-frontend.yaml
+  s_53de739df253b4::t_d3de9e7e8f7484 14,23-25,27,29,37-39,41,43,45
+.github/workflows/ci.yaml
+  s_53de739df253b4::t_7fdb0940e93f6a 19,25-26,30-31,46,60-61,77-78,89-91
+.github/workflows/conventional-commits.yaml
+  s_53de739df253b4::t_767f60b6705cfb 8-9,17-22,24,26
+.github/workflows/docs.yaml
+  s_53de739df253b4::t_02f374e8fd250f 19,24-25,38,44
+.github/workflows/helm.yaml
+  s_53de739df253b4::t_c5f3c889bcbf8d 26,40-41,50-52,56-57
+.github/workflows/release.yaml
+  s_53de739df253b4::t_af43d85879c437 18,26-29,36
+.github/workflows/tag-on-release.yaml
+  s_53de739df253b4::t_1b6cddeebb106e 10,23-24,28-29,55-58,65-66
+.github/workflows/trivy.yaml
+  s_53de739df253b4::t_5309143db0cda1 15,26-27,56
+.github/workflows/zizmor.yaml
+  s_53de739df253b4::t_a60ddfa353463e 1-23
+.github/zizmor.yml
+  s_53de739df253b4::t_44d7e0ae02390d 1-6
+.gitignore
+  s_53de739df253b4::t_620f8658946a7e 41,57-61
+AGENTS.md
+  s_53de739df253b4::t_2a2e4604d1d6f7 28,33-45,51,65
+Dockerfile
+  s_53de739df253b4::t_e37c87d47571c7 1,5,9,11,17,20
+Makefile
+  s_53de739df253b4::t_cc6def12e06264 122,124
+api/v1alpha1/common.go
+  s_53de739df253b4::t_7abd17a793edac 23-24,115-116,326-339
+api/v1alpha1/common_test.go
+  s_53de739df253b4::t_11306d64547006 2039-2127,2302-2311,2320-2323
+api/v1alpha1/zz_generated.deepcopy.go
+  s_53de739df253b4::t_f15528c2ae9cbe 190-199
+cmd/controllers/start.go
+  s_53de739df253b4::t_6a2289e8454b50 49
+cmd/datastore/start.go
+  s_53de739df253b4::t_366214507ced3f 22
+deploy/charts/burrito/README.md
+  s_53de739df253b4::t_56692efd130295 22,33
+deploy/charts/burrito/templates/crds/config.terraform.padok.cloud_terraformlayers.yaml
+  s_53de739df253b4::t_dc0348c387f993 2794-3028,3089-3282
+deploy/charts/burrito/templates/crds/config.terraform.padok.cloud_terraformrepositories.yaml
+  s_53de739df253b4::t_e15e03bef0d2f8 2779-3013,3074-3267
+deploy/charts/burrito/values.yaml
+  s_53de739df253b4::t_cf0fb144ed5710 47-48,52-53
+docs/contributing/index.md
+  s_53de739df253b4::t_593c74173b0b10 36-37,44-65,213-232
+docs/operator-manual/advanced-configuration.md
+  s_53de739df253b4::t_1310deba6420a2 16,24-30
+docs/user-guide/private-modules.md
+  s_53de739df253b4::t_7a508cc6aa3f53 84
+go.mod
+  s_53de739df253b4::t_e5aaffe596bdc8 5,8-9,11-12,14,20,22-29,34,36,39-40,42,44,46,58-71,93,95,97-98,121,130,138-146,150,154-155,157,159,165,179,188,190-191,199,202-207,210,214
+go.sum
+  s_53de739df253b4::t_f5a42c286541ee 1-2,5-6,11-20,25-28,39-40,43-44,74-109,116-119,126-127,189-190,228-229,237-238,243-246,270-271,286-287,300-301,330-333,349-350,353-356,368-369,385-386,390-391,399-400,411-412,430-431,434-435,460-461,463-464,472-473,479-480,491-494,502-503,525-526,536-537,549-550,559-560,566-577,594-595,598-601,614-615
+internal/burrito/config/config.go
+  s_53de739df253b4::t_9dab91628356bf 30,72
+internal/burrito/config/config_test.go
+  s_53de739df253b4::t_8992077a568115 84-87,143-145,210-213
+internal/burrito/config/testdata/test-config-1.yaml
+  s_53de739df253b4::t_cbaa512f3afd52 38-41
+internal/controllers/manager.go
+  s_53de739df253b4::t_8b95b9beff8ccb 79-83,86
+internal/controllers/terraformrun/pod.go
+  s_53de739df253b4::t_61d0edb2402e7c 185-190
+internal/controllers/terraformrun/pod_test.go
+  s_53de739df253b4::t_89382507431757 73-98
+internal/controllers/terraformrun/testdata/pod/security-context-case.yaml
+  s_53de739df253b4::t_9be2623c055cfe 1-28
+internal/datastore/datastore.go
+  s_53de739df253b4::t_ea4e3725106aa0 33-35
+internal/e2e/docker-compose.yml
+  s_53de739df253b4::t_e53162fa75a48d 25,47
+internal/repository/credentials/credentials.go
+  s_53de739df253b4::t_68283ed9b50136 10,26-34,38-41,49,54-89,91,94-100,106,121,133-135,141-142,148
+internal/repository/credentials/credentials_test.go
+  s_53de739df253b4::t_8ca0330c33f5d3 7-8,16,19-21,26,43-111,209-284
+internal/repository/providers/gitlab/api.go
+  s_53de739df253b4::t_c474c1bf5d1664 11
+internal/repository/providers/gitlab/api_test.go
+  s_53de739df253b4::t_521b2c254cff43 13
+internal/repository/providers/gitlab/gitlab.go
+  s_53de739df253b4::t_fb835ad19af1cb 19
+internal/server/AGENTS.md
+  s_53de739df253b4::t_518df98c547a81 9,23
+manifests/crds/config.terraform.padok.cloud_terraformlayers.yaml
+  s_53de739df253b4::t_d78350cf78c1c0 2793-3027,3088-3281
+manifests/crds/config.terraform.padok.cloud_terraformrepositories.yaml
+  s_53de739df253b4::t_03b65525c256ef 2778-3012,3073-3266
+manifests/install.yaml
+  s_53de739df253b4::t_821fa65d706583 2793-3027,3088-3281,8364-8598,8659-8852
+mise.toml
+  s_53de739df253b4::t_be3347d7c0ff00 1-34
+package.json
+  s_53de739df253b4::t_2fcd5389540933 1-19
+pnpm-lock.yaml
+  s_53de739df253b4::t_34d11b41fe5d76 1-1017
+pnpm-workspace.yaml
+  s_53de739df253b4::t_3670c743b8f3b5 1-3
+pyproject.toml
+  s_53de739df253b4::t_cb9971fa4dde1a 7,9-11
+renovate.json
+  s_53de739df253b4::t_568d00afec5621 13-14,48,65-76
+ui/AGENTS.md
+  s_53de739df253b4::t_2e22ec894fb805 7,19
+ui/Dockerfile
+  s_53de739df253b4::t_20000b1dca4b2c 1,3-4,8,10
+ui/README.md
+  s_53de739df253b4::t_dc7c206f4b85ef 9-12
+ui/package.json
+  s_53de739df253b4::t_b3c9abf4276a17 46-57,59
+ui/pnpm-lock.yaml
+  s_53de739df253b4::t_668b007c88a628 1-4263
+ui/pnpm-workspace.yaml
+  s_53de739df253b4::t_ec3f1e32f78264 1-13
+uv.lock
+  s_53de739df253b4::t_9bdca5f888e512 11,16-17,42,45,47,147-148,153,243-293,306-307,309-329
+zensical.toml
+  s_53de739df253b4::t_8d725bfc95c65b 1-91
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5c0814fd7c6bdc1423636f2fed785016ce76a34e",
+  "prompts": {},
+  "sessions": {
+    "s_53de739df253b4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ed218318-bc6f-4a57-96f0-2aa849315eec",
+        "model": "unknown"
+      },
+      "human_author": "Claude Haiku 4.5 <noreply@anthropic.com>"
+    }
+  }
+}
