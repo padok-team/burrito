@@ -1,32 +1,35 @@
 package datastore
 
 import (
+	"context"
 	"crypto/tls"
-	"errors"
-	"net/http"
+	"net"
 	"os"
 	"path/filepath"
 	"testing"
 
 	"github.com/labstack/echo/v5"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"k8s.io/client-go/util/cert"
 )
 
-func TestStartTLSLoadsMountedKeyPair(t *testing.T) {
+func TestStartTLS_MountedKeyPair(t *testing.T) {
 	dir := t.TempDir()
 	crt, key, err := cert.GenerateSelfSignedCertKey("localhost", nil, nil)
 	require.NoError(t, err)
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "tls.crt"), crt, 0600))
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "tls.key"), key, 0600))
 
-	// Stop after Echo loads the key pair, before it starts serving requests.
-	ready := errors.New("ready to serve")
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
 	sc := echo.StartConfig{
-		Address:         "127.0.0.1:0",
-		TLSConfig:       &tls.Config{MinVersion: tls.VersionTLS12},
-		BeforeServeFunc: func(*http.Server) error { return ready },
+		Address:          "127.0.0.1:0",
+		TLSConfig:        &tls.Config{MinVersion: tls.VersionTLS12},
+		ListenerAddrFunc: func(net.Addr) { cancel() },
 	}
-	require.ErrorIs(t, startTLS(t.Context(), sc, echo.New(), dir), ready)
-	require.Len(t, sc.TLSConfig.Certificates, 1)
+
+	err = startTLS(ctx, sc, echo.New(), dir)
+	assert.NoError(t, err)
+	assert.Len(t, sc.TLSConfig.Certificates, 1)
 }
