@@ -230,6 +230,9 @@ var _ = Describe("Encrypt API", func() {
 				// The second run should encrypt 0 files since they're already encrypted
 				Expect(secondResponse["filesEncrypted"]).To(Equal(float64(0)))
 				Expect(secondResponse["message"]).To(ContainSubstring("0 files encrypted"))
+				// Files that are already encrypted are skipped, not reported as errors
+				Expect(rec2.Code).To(Equal(http.StatusOK))
+				Expect(secondResponse).NotTo(HaveKey("errors"))
 			})
 		})
 	})
