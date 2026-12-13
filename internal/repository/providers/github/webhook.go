@@ -63,6 +63,9 @@ func (wp *WebhookProvider) GetEventFromWebhookPayload(p interface{}) (event.Even
 			Base:      payload.PullRequest.Base.Ref,
 			Commit:    payload.PullRequest.Head.Sha,
 		}
+	case wh.PingPayload:
+		log.Infof("received Github ping event")
+		e = &event.PingEvent{}
 	default:
 		return nil, errors.New("unsupported Event")
 	}

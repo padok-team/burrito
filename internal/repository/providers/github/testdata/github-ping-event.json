@@ -1,0 +1,21 @@
+{
+  "zen": "Keep it logically awesome.",
+  "hook_id": 123456789,
+  "hook": {
+    "type": "Repository",
+    "id": 123456789,
+    "name": "web",
+    "active": true,
+    "events": ["push", "pull_request"],
+    "config": {
+      "content_type": "json",
+      "url": "https://burrito.example.com/webhook"
+    }
+  },
+  "repository": {
+    "id": 1,
+    "name": "burrito-examples",
+    "full_name": "padok-team/burrito-examples",
+    "html_url": "https://github.com/padok-team/burrito-examples"
+  }
+}
