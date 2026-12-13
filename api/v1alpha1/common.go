@@ -212,14 +212,14 @@ func mergeEnvFrom(a, b []corev1.EnvFromSource) []corev1.EnvFromSource {
 	for _, elt := range a {
 		if elt.ConfigMapRef != nil {
 			tempConfigMap[elt.ConfigMapRef.LocalObjectReference.Name] = elt.Prefix
-		} else {
+		} else if elt.SecretRef != nil {
 			tempSecret[elt.SecretRef.LocalObjectReference.Name] = elt.Prefix
 		}
 	}
 	for _, elt := range b {
 		if elt.ConfigMapRef != nil {
 			tempConfigMap[elt.ConfigMapRef.LocalObjectReference.Name] = elt.Prefix
-		} else {
+		} else if elt.SecretRef != nil {
 			tempSecret[elt.SecretRef.LocalObjectReference.Name] = elt.Prefix
 		}
 	}
