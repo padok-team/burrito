@@ -1,6 +1,6 @@
 services:
   burritotest-garage:
-    image: dxflrs/garage:v2.4.1
+    image: dxflrs/garage:v2.6.0
     command:
       - /garage
       - server
