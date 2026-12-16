@@ -287,3 +287,27 @@ func TestAPIProvider_GetPullRequestTitle_ReturnsErrorOnInvalidID(t *testing.T) {
 	_, err := api.GetPullRequestTitle(testRepository(), testPullRequest("not-a-number"))
 	require.Error(t, err)
 }
+
+func TestAPIProvider_GetChanges_IncludesPreviousPathOfRenamedFiles(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/repos/owner/repo/pulls/42/files", func(w http.ResponseWriter, r *http.Request) {
+		require.Equal(t, http.MethodGet, r.Method)
+		_ = json.NewEncoder(w).Encode([]*github.CommitFile{
+			{Filename: github.Ptr("envs/staging/main.tf"), Status: github.Ptr("modified")},
+			{
+				Filename:         github.Ptr("envs/staging/database.tf"),
+				PreviousFilename: github.Ptr("envs/prod/database.tf"),
+				Status:           github.Ptr("renamed"),
+			},
+		})
+	})
+
+	api := newTestAPIProvider(t, mux)
+	changes, err := api.GetChanges(testRepository(), testPullRequest("42"))
+	require.NoError(t, err)
+	assert.ElementsMatch(t, []string{
+		"envs/staging/main.tf",
+		"envs/staging/database.tf",
+		"envs/prod/database.tf",
+	}, changes)
+}
