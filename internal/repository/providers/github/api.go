@@ -39,6 +39,10 @@ func (api *APIProvider) GetChanges(repository *configv1alpha1.TerraformRepositor
 		for _, file := range changedFiles {
 			if *file.Status != "unchanged" {
 				allChangedFiles = append(allChangedFiles, *file.Filename)
+				// A renamed file also changes the directory it was moved out of
+				if file.GetPreviousFilename() != "" {
+					allChangedFiles = append(allChangedFiles, file.GetPreviousFilename())
+				}
 			}
 		}
 		if resp.NextPage == 0 {
