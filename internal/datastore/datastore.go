@@ -17,11 +17,6 @@ import (
 	log "github.com/sirupsen/logrus"
 )
 
-const (
-	DefaultCertPath = "/etc/burrito/tls/tls.crt"
-	DefaultKeyPath  = "/etc/burrito/tls/tls.key"
-)
-
 type Datastore struct {
 	Config *config.Config
 	API    *api.API
@@ -71,13 +66,18 @@ func (s *Datastore) Exec() {
 	sc := echo.StartConfig{Address: s.Config.Datastore.Addr}
 	var err error
 	if s.Config.Datastore.TLS {
-		err = sc.StartTLS(ctx, e, DefaultCertPath, DefaultKeyPath)
+		err = startTLS(ctx, sc, e, "/etc/burrito/tls")
 	} else {
 		err = sc.Start(ctx, e)
 	}
 	if err != nil {
 		log.Fatalf("datastore stopped: %v", err)
 	}
+}
+
+func startTLS(ctx context.Context, sc echo.StartConfig, e *echo.Echo, certDir string) error {
+	sc.CertFilesystem = os.DirFS(certDir)
+	return sc.StartTLS(ctx, e, "tls.crt", "tls.key")
 }
 
 func handleHealthz(c *echo.Context) error {
