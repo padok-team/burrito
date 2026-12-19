@@ -1,6 +1,8 @@
 package v1alpha1
 
 import (
+	"slices"
+
 	corev1 "k8s.io/api/core/v1"
 	resource "k8s.io/apimachinery/pkg/api/resource"
 )
@@ -188,20 +190,7 @@ func ChooseSlice(a, b []string) []string {
 }
 
 func mergeImagePullSecrets(a, b []corev1.LocalObjectReference) []corev1.LocalObjectReference {
-	result := []corev1.LocalObjectReference{}
-	temp := map[string]string{}
-
-	for _, elt := range a {
-		temp[elt.Name] = ""
-	}
-	for _, elt := range b {
-		temp[elt.Name] = ""
-	}
-
-	for k := range temp {
-		result = append(result, corev1.LocalObjectReference{Name: k})
-	}
-	return result
+	return mergeByName(a, b, func(elt corev1.LocalObjectReference) string { return elt.Name })
 }
 
 func mergeEnvFrom(a, b []corev1.EnvFromSource) []corev1.EnvFromSource {
@@ -290,20 +279,7 @@ func mergeVolumeMounts(a, b []corev1.VolumeMount) []corev1.VolumeMount {
 }
 
 func mergeVolumes(a, b []corev1.Volume) []corev1.Volume {
-	result := []corev1.Volume{}
-	tempMap := map[string]corev1.Volume{}
-
-	for _, elt := range a {
-		tempMap[elt.Name] = elt
-	}
-	for _, elt := range b {
-		tempMap[elt.Name] = elt
-	}
-
-	for _, v := range tempMap {
-		result = append(result, v)
-	}
-	return result
+	return mergeByName(a, b, func(elt corev1.Volume) string { return elt.Name })
 }
 
 func overrideTolerations(a, b []corev1.Toleration) []corev1.Toleration {
@@ -369,18 +345,20 @@ func overrideExtraArgs(a, b ExtraArgs) ExtraArgs {
 }
 
 func MergeInitContainers(a, b []corev1.Container) []corev1.Container {
-	result := []corev1.Container{}
-	tempMap := map[string]corev1.Container{}
+	return mergeByName(a, b, func(elt corev1.Container) string { return elt.Name })
+}
 
-	for _, elt := range a {
-		tempMap[elt.Name] = elt
-	}
-	for _, elt := range b {
-		tempMap[elt.Name] = elt
-	}
+func mergeByName[T any](a, b []T, name func(T) string) []T {
+	result := make([]T, 0, len(a)+len(b))
+	index := map[string]int{}
 
-	for _, v := range tempMap {
-		result = append(result, v)
+	for _, elt := range slices.Concat(a, b) {
+		if i, ok := index[name(elt)]; ok {
+			result[i] = elt
+			continue
+		}
+		index[name(elt)] = len(result)
+		result = append(result, elt)
 	}
 	return result
 }
