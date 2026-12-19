@@ -2388,6 +2388,69 @@ func TestGetHistoryPolicy(t *testing.T) {
 	}
 }
 
+func TestOverrideRunnerSpecKeepsListOrder(t *testing.T) {
+	names := func(items ...string) []string { return items }
+	initContainers := func(items ...string) []corev1.Container {
+		result := []corev1.Container{}
+		for _, name := range items {
+			result = append(result, corev1.Container{Name: name})
+		}
+		return result
+	}
+	volumes := func(items ...string) []corev1.Volume {
+		result := []corev1.Volume{}
+		for _, name := range items {
+			result = append(result, corev1.Volume{Name: name})
+		}
+		return result
+	}
+	pullSecrets := func(items ...string) []corev1.LocalObjectReference {
+		result := []corev1.LocalObjectReference{}
+		for _, name := range items {
+			result = append(result, corev1.LocalObjectReference{Name: name})
+		}
+		return result
+	}
+
+	repository := &configv1alpha1.TerraformRepository{}
+	repository.Spec.OverrideRunnerSpec.InitContainers = initContainers("a", "b", "c", "d")
+	repository.Spec.OverrideRunnerSpec.Volumes = volumes("a", "b", "c", "d")
+	repository.Spec.OverrideRunnerSpec.ImagePullSecrets = pullSecrets("a", "b", "c", "d")
+	layer := &configv1alpha1.TerraformLayer{}
+	layer.Spec.OverrideRunnerSpec.InitContainers = initContainers("e", "c", "f")
+	layer.Spec.OverrideRunnerSpec.Volumes = volumes("e", "c", "f")
+	layer.Spec.OverrideRunnerSpec.ImagePullSecrets = pullSecrets("e", "c", "f")
+
+	want := names("a", "b", "c", "d", "e", "f")
+	for i := 0; i < 50; i++ {
+		spec := configv1alpha1.GetOverrideRunnerSpec(repository, layer)
+
+		got := []string{}
+		for _, c := range spec.InitContainers {
+			got = append(got, c.Name)
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Fatalf("init containers: expected %v but got %v", want, got)
+		}
+
+		got = []string{}
+		for _, v := range spec.Volumes {
+			got = append(got, v.Name)
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Fatalf("volumes: expected %v but got %v", want, got)
+		}
+
+		got = []string{}
+		for _, s := range spec.ImagePullSecrets {
+			got = append(got, s.Name)
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Fatalf("image pull secrets: expected %v but got %v", want, got)
+		}
+	}
+}
+
 func TestMergeInitContainers(t *testing.T) {
 	tt := []struct {
 		name            string
