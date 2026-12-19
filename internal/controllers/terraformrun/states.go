@@ -12,6 +12,7 @@ import (
 	"github.com/padok-team/burrito/internal/repository/commitstatus"
 	"github.com/padok-team/burrito/internal/repository/types"
 	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/apimachinery/pkg/selection"
@@ -187,7 +188,7 @@ func (s *Succeeded) getHandler() Handler {
 	return func(ctx context.Context, r *Reconciler, run *configv1alpha1.TerraformRun, layer *configv1alpha1.TerraformLayer, repo *configv1alpha1.TerraformRepository) (ctrl.Result, RunInfo) {
 		// Try to delete lock if it still exists
 		log := log.WithContext(ctx)
-		err := lock.DeleteLock(ctx, r.Client, layer, run)
+		err := releaseLock(ctx, r, run, layer)
 		if err != nil {
 			r.Recorder.Event(run, corev1.EventTypeWarning, "Reconciliation", "Could not delete lock for run")
 			log.Errorf("could not delete lock for run %s: %s", run.Name, err)
@@ -208,7 +209,7 @@ func (s *Failed) getHandler() Handler {
 	return func(ctx context.Context, r *Reconciler, run *configv1alpha1.TerraformRun, layer *configv1alpha1.TerraformLayer, repo *configv1alpha1.TerraformRepository) (ctrl.Result, RunInfo) {
 		// Try to delete lock if it still exists
 		log := log.WithContext(ctx)
-		err := lock.DeleteLock(ctx, r.Client, layer, run)
+		err := releaseLock(ctx, r, run, layer)
 		if err != nil {
 			r.Recorder.Event(run, corev1.EventTypeWarning, "Reconciliation", "Could not delete lock for run")
 			log.Errorf("could not delete lock for run %s: %s", run.Name, err)
@@ -221,6 +222,17 @@ func (s *Failed) getHandler() Handler {
 
 		return ctrl.Result{RequeueAfter: r.Config.Controller.Timers.WaitAction}, getRunInfo(run)
 	}
+}
+
+// releaseLock deletes the layer's lock, treating an already deleted Lease as success: a
+// finished run must still report its final commit status and metrics when the lock was
+// released elsewhere (manual unlock, or a crash between the delete and the status update).
+func releaseLock(ctx context.Context, r *Reconciler, run *configv1alpha1.TerraformRun, layer *configv1alpha1.TerraformLayer) error {
+	err := lock.DeleteLock(ctx, r.Client, layer, run)
+	if apierrors.IsNotFound(err) {
+		return nil
+	}
+	return err
 }
 
 func getStateString(state State) string {
