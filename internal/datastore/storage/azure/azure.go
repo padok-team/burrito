@@ -52,6 +52,7 @@ func New(config config.AzureConfig, client *storage.Client) *Azure {
 }
 
 func (a *Azure) Get(key string) ([]byte, error) {
+	key = strings.TrimPrefix(key, "/")
 	// First, check if the blob exists and get its size
 	blobClient := a.Client.ServiceClient().NewContainerClient(a.Config.Container).NewBlobClient(key)
 	props, err := blobClient.GetProperties(context.Background(), nil)
@@ -90,6 +91,7 @@ func (a *Azure) Get(key string) ([]byte, error) {
 }
 
 func (a *Azure) Check(key string) ([]byte, error) {
+	key = strings.TrimPrefix(key, "/")
 	resp, err := a.Client.ServiceClient().NewContainerClient(a.Config.Container).NewBlobClient(key).GetProperties(context.Background(), nil)
 	if bloberror.HasCode(err, bloberror.BlobNotFound) {
 		return make([]byte, 0), &errors.StorageError{
@@ -107,6 +109,7 @@ func (a *Azure) Check(key string) ([]byte, error) {
 }
 
 func (a *Azure) Set(key string, value []byte, ttl int) error {
+	key = strings.TrimPrefix(key, "/")
 	_, err := a.Client.UploadBuffer(context.Background(), a.Config.Container, key, value, nil)
 	if err != nil {
 		return &errors.StorageError{
@@ -118,6 +121,7 @@ func (a *Azure) Set(key string, value []byte, ttl int) error {
 }
 
 func (a *Azure) Delete(key string) error {
+	key = strings.TrimPrefix(key, "/")
 	_, err := a.Client.DeleteBlob(context.Background(), a.Config.Container, key, nil)
 	if bloberror.HasCode(err, bloberror.BlobNotFound) {
 		return &errors.StorageError{
@@ -136,7 +140,7 @@ func (a *Azure) Delete(key string) error {
 
 func (a *Azure) List(prefix string) ([]string, error) {
 	keys := []string{}
-	listPrefix := fmt.Sprintf("/%s", utils.SanitizePrefix(prefix))
+	listPrefix := utils.SanitizePrefix(prefix)
 
 	pager := a.ContainerClient.NewListBlobsHierarchyPager("/", &container.ListBlobsHierarchyOptions{
 		Prefix: &listPrefix,
@@ -160,11 +164,11 @@ func (a *Azure) List(prefix string) ([]string, error) {
 		}
 
 		for _, blob := range resp.Segment.BlobItems {
-			keys = append(keys, *blob.Name)
+			keys = append(keys, "/"+*blob.Name)
 		}
 
 		for _, prefix := range resp.Segment.BlobPrefixes {
-			keys = append(keys, strings.TrimSuffix(*prefix.Name, "/"))
+			keys = append(keys, "/"+strings.TrimSuffix(*prefix.Name, "/"))
 		}
 	}
 
@@ -182,7 +186,7 @@ func (a *Azure) List(prefix string) ([]string, error) {
 // ListRecursive recursively lists all files under a prefix
 func (a *Azure) ListRecursive(prefix string) ([]string, error) {
 	keys := []string{}
-	listPrefix := fmt.Sprintf("/%s", utils.SanitizePrefix(prefix))
+	listPrefix := utils.SanitizePrefix(prefix)
 
 	pager := a.ContainerClient.NewListBlobsFlatPager(&container.ListBlobsFlatOptions{
 		Prefix: &listPrefix,
@@ -206,7 +210,7 @@ func (a *Azure) ListRecursive(prefix string) ([]string, error) {
 		}
 
 		for _, blob := range resp.Segment.BlobItems {
-			keys = append(keys, *blob.Name)
+			keys = append(keys, "/"+*blob.Name)
 		}
 	}
 
