@@ -206,3 +206,28 @@ func TestBundle_NonDefaultBranch_DirectDescendant(t *testing.T) {
 	assert.Equal(t, commitD, ref.Hash(),
 		"feature branch should point to the new remote tip D after pull, not the stale C (%s)", commitC)
 }
+
+func TestGetChangesIncludesDeletedPaths(t *testing.T) {
+	dir := t.TempDir()
+	repo, err := git.PlainInit(dir, false)
+	require.NoError(t, err)
+	wt, err := repo.Worktree()
+	require.NoError(t, err)
+
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "old.tf"), []byte("old"), 0644))
+	_, err = wt.Add("old.tf")
+	require.NoError(t, err)
+	before, err := wt.Commit("add old.tf", &git.CommitOptions{Author: testSig()})
+	require.NoError(t, err)
+
+	_, err = wt.Remove("old.tf")
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "new.tf"), []byte("new"), 0644))
+	_, err = wt.Add("new.tf")
+	require.NoError(t, err)
+	after, err := wt.Commit("replace old.tf with new.tf", &git.CommitOptions{Author: testSig()})
+	require.NoError(t, err)
+
+	p := &GitProvider{gitRepository: repo}
+	assert.ElementsMatch(t, []string{"old.tf", "new.tf"}, p.GetChanges(before.String(), after.String()))
+}
