@@ -8,18 +8,31 @@ import (
 	corev1 "k8s.io/api/core/v1"
 )
 
-func TestGetPodKeepsConfiguredImagePullPolicyWithoutOverride(t *testing.T) {
+func TestGetPodImagePullPolicy(t *testing.T) {
 	cfg := config.TestConfig()
 	cfg.Runner.Image.PullPolicy = string(corev1.PullAlways)
 	reconciler := &Reconciler{Config: cfg}
 
-	pod := reconciler.getPod(
-		&configv1alpha1.TerraformRun{},
-		&configv1alpha1.TerraformLayer{},
-		&configv1alpha1.TerraformRepository{},
-	)
+	for _, tc := range []struct {
+		name       string
+		repository corev1.PullPolicy
+		layer      corev1.PullPolicy
+		want       corev1.PullPolicy
+	}{
+		{"configured default", "", "", corev1.PullAlways},
+		{"repository override", corev1.PullIfNotPresent, "", corev1.PullIfNotPresent},
+		{"layer override", corev1.PullIfNotPresent, corev1.PullNever, corev1.PullNever},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			repository := &configv1alpha1.TerraformRepository{}
+			repository.Spec.OverrideRunnerSpec.ImagePullPolicy = tc.repository
+			layer := &configv1alpha1.TerraformLayer{}
+			layer.Spec.OverrideRunnerSpec.ImagePullPolicy = tc.layer
 
-	if got := pod.Spec.Containers[0].ImagePullPolicy; got != corev1.PullAlways {
-		t.Fatalf("expected configured image pull policy %q to be kept, got %q", corev1.PullAlways, got)
+			pod := reconciler.getPod(&configv1alpha1.TerraformRun{}, layer, repository)
+			if got := pod.Spec.Containers[0].ImagePullPolicy; got != tc.want {
+				t.Fatalf("image pull policy = %q, want %q", got, tc.want)
+			}
+		})
 	}
 }
