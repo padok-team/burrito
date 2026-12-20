@@ -1,8 +1,10 @@
 package webhook
 
 import (
+	"bytes"
 	"fmt"
 	"html"
+	"io"
 	"net/http"
 
 	"github.com/labstack/echo/v5"
@@ -59,30 +61,19 @@ func (w *Webhook) GetHttpHandler() func(c *echo.Context) error {
 	}
 }
 
-// Iterate over all webhook secrets we have to decode the payload
 func (w *Webhook) tryGetEventFromPayload(r *http.Request) (event.Event, error) {
-	allShared, allRepository := w.credentials.GetAllCredentials()
-
-	for _, i := range allShared {
-		cred := i.Credential
-		provider, err := repo.GetProviderFromCredentials(cred)
-		if err != nil {
-			continue
-		}
-		whProvider, err := provider.GetWebhookProvider()
-		if err != nil {
-			log.Errorf("failed to get webhook provider: %s", err)
-			continue
-		}
-		parsed, ok := whProvider.ParseWebhookPayload(r)
-		if ok {
-			return whProvider.GetEventFromWebhookPayload(parsed)
-		}
+	shared, repositories := w.credentials.GetAllCredentials()
+	candidates := make([]*credentials.Credential, 0, len(shared)+len(repositories))
+	for _, c := range shared {
+		candidates = append(candidates, &c.Credential)
+	}
+	for _, c := range repositories {
+		candidates = append(candidates, &c.Credential)
 	}
 
-	for _, i := range allRepository {
-		cred := i.Credential
-		provider, err := repo.GetProviderFromCredentials(cred)
+	var body []byte
+	for _, cred := range candidates {
+		provider, err := repo.GetProviderFromCredentials(*cred)
 		if err != nil {
 			continue
 		}
@@ -91,8 +82,15 @@ func (w *Webhook) tryGetEventFromPayload(r *http.Request) (event.Event, error) {
 			log.Errorf("failed to get webhook provider: %s", err)
 			continue
 		}
-		parsed, ok := whProvider.ParseWebhookPayload(r)
-		if ok {
+		if body == nil {
+			body, err = io.ReadAll(r.Body)
+			if err != nil {
+				return nil, err
+			}
+		}
+		req := r.Clone(r.Context())
+		req.Body = io.NopCloser(bytes.NewReader(body))
+		if parsed, ok := whProvider.ParseWebhookPayload(req); ok {
 			return whProvider.GetEventFromWebhookPayload(parsed)
 		}
 	}
