@@ -1,8 +1,10 @@
 package webhook
 
 import (
+	"bytes"
 	"fmt"
 	"html"
+	"io"
 	"net/http"
 
 	"github.com/labstack/echo/v5"
@@ -61,6 +63,13 @@ func (w *Webhook) GetHttpHandler() func(c *echo.Context) error {
 
 // Iterate over all webhook secrets we have to decode the payload
 func (w *Webhook) tryGetEventFromPayload(r *http.Request) (event.Event, error) {
+	// Providers read the request body while validating the signature. Keep a
+	// copy so that every credential candidate gets the full payload instead
+	// of only the first one.
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		return nil, err
+	}
 	allShared, allRepository := w.credentials.GetAllCredentials()
 
 	for _, i := range allShared {
@@ -74,6 +83,7 @@ func (w *Webhook) tryGetEventFromPayload(r *http.Request) (event.Event, error) {
 			log.Errorf("failed to get webhook provider: %s", err)
 			continue
 		}
+		r.Body = io.NopCloser(bytes.NewReader(body))
 		parsed, ok := whProvider.ParseWebhookPayload(r)
 		if ok {
 			return whProvider.GetEventFromWebhookPayload(parsed)
@@ -91,6 +101,7 @@ func (w *Webhook) tryGetEventFromPayload(r *http.Request) (event.Event, error) {
 			log.Errorf("failed to get webhook provider: %s", err)
 			continue
 		}
+		r.Body = io.NopCloser(bytes.NewReader(body))
 		parsed, ok := whProvider.ParseWebhookPayload(r)
 		if ok {
 			return whProvider.GetEventFromWebhookPayload(parsed)
