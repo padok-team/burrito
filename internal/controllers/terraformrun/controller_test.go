@@ -304,6 +304,15 @@ var _ = Describe("Run", func() {
 				}
 				Expect(pods.Items).To(HaveEach(Satisfy(isFinished)))
 			})
+			It("should still report the run when the lock is already released", func() {
+				run.Status.State = "Running"
+				Expect(k8sClient.Status().Update(context.TODO(), run)).To(Succeed())
+				result, run, reconcileError, err = getResult(name)
+				Expect(err).NotTo(HaveOccurred())
+				Expect(reconcileError).NotTo(HaveOccurred())
+				Expect(result.RequeueAfter).To(Equal(reconciler.Config.Controller.Timers.WaitAction))
+				Expect(run.Status.State).To(Equal("Succeeded"))
+			})
 		})
 	})
 	Describe("Error Case", func() {

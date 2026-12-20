@@ -185,10 +185,8 @@ type Succeeded struct{}
 
 func (s *Succeeded) getHandler() Handler {
 	return func(ctx context.Context, r *Reconciler, run *configv1alpha1.TerraformRun, layer *configv1alpha1.TerraformLayer, repo *configv1alpha1.TerraformRepository) (ctrl.Result, RunInfo) {
-		// Try to delete lock if it still exists
 		log := log.WithContext(ctx)
-		err := lock.DeleteLock(ctx, r.Client, layer, run)
-		if err != nil {
+		if err := client.IgnoreNotFound(lock.DeleteLock(ctx, r.Client, layer, run)); err != nil {
 			r.Recorder.Event(run, corev1.EventTypeWarning, "Reconciliation", "Could not delete lock for run")
 			log.Errorf("could not delete lock for run %s: %s", run.Name, err)
 			return ctrl.Result{RequeueAfter: r.Config.Controller.Timers.OnError}, getRunInfo(run)
@@ -206,10 +204,8 @@ type Failed struct{}
 
 func (s *Failed) getHandler() Handler {
 	return func(ctx context.Context, r *Reconciler, run *configv1alpha1.TerraformRun, layer *configv1alpha1.TerraformLayer, repo *configv1alpha1.TerraformRepository) (ctrl.Result, RunInfo) {
-		// Try to delete lock if it still exists
 		log := log.WithContext(ctx)
-		err := lock.DeleteLock(ctx, r.Client, layer, run)
-		if err != nil {
+		if err := client.IgnoreNotFound(lock.DeleteLock(ctx, r.Client, layer, run)); err != nil {
 			r.Recorder.Event(run, corev1.EventTypeWarning, "Reconciliation", "Could not delete lock for run")
 			log.Errorf("could not delete lock for run %s: %s", run.Name, err)
 			return ctrl.Result{RequeueAfter: r.Config.Controller.Timers.OnError}, getRunInfo(run)
