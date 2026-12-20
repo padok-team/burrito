@@ -252,7 +252,11 @@ func (p *GitProvider) GetChanges(previousCommit, currentCommit string) []string 
 	}
 	var paths []string
 	for _, change := range changes {
-		paths = append(paths, change.To.Name)
+		name := change.To.Name
+		if name == "" {
+			name = change.From.Name
+		}
+		paths = append(paths, name)
 	}
 	return paths
 }
