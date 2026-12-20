@@ -146,9 +146,6 @@ func (a *Azure) List(prefix string) ([]string, error) {
 		Prefix: &listPrefix,
 	})
 
-	// Variable to track if any items were found
-	foundItems := false
-
 	for pager.More() {
 		resp, err := pager.NextPage(context.TODO())
 		if err != nil {
@@ -156,11 +153,6 @@ func (a *Azure) List(prefix string) ([]string, error) {
 				Err: fmt.Errorf("error listing objects with prefix %s: %w", prefix, err),
 				Nil: false,
 			}
-		}
-
-		// If we have blob items or prefixes, mark that we found items
-		if len(resp.Segment.BlobItems) > 0 || len(resp.Segment.BlobPrefixes) > 0 {
-			foundItems = true
 		}
 
 		for _, blob := range resp.Segment.BlobItems {
@@ -172,8 +164,7 @@ func (a *Azure) List(prefix string) ([]string, error) {
 		}
 	}
 
-	// If no items were found, return a StorageError with Nil=true
-	if !foundItems {
+	if len(keys) == 0 {
 		return nil, &errors.StorageError{
 			Err: fmt.Errorf("prefix %s not found", prefix),
 			Nil: true,
@@ -192,9 +183,6 @@ func (a *Azure) ListRecursive(prefix string) ([]string, error) {
 		Prefix: &listPrefix,
 	})
 
-	// Variable to track if any items were found
-	foundItems := false
-
 	for pager.More() {
 		resp, err := pager.NextPage(context.TODO())
 		if err != nil {
@@ -204,18 +192,12 @@ func (a *Azure) ListRecursive(prefix string) ([]string, error) {
 			}
 		}
 
-		// If we have blob items, mark that we found items
-		if len(resp.Segment.BlobItems) > 0 {
-			foundItems = true
-		}
-
 		for _, blob := range resp.Segment.BlobItems {
 			keys = append(keys, "/"+*blob.Name)
 		}
 	}
 
-	// If no items were found, return a StorageError with Nil=true
-	if !foundItems {
+	if len(keys) == 0 {
 		return nil, &errors.StorageError{
 			Err: fmt.Errorf("prefix %s not found", prefix),
 			Nil: true,
