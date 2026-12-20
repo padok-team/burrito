@@ -235,6 +235,7 @@ func (p *GitProvider) GetChanges(previousCommit, currentCommit string) []string 
 	t1, err := c1.Tree()
 	if err != nil {
 		log.Errorf("failed to get previous tree: %v", err)
+		return nil
 	}
 	c2, err := p.gitRepository.CommitObject(plumbing.NewHash(currentCommit))
 	if err != nil {
@@ -244,6 +245,7 @@ func (p *GitProvider) GetChanges(previousCommit, currentCommit string) []string 
 	t2, err := c2.Tree()
 	if err != nil {
 		log.Errorf("failed to get current tree: %v", err)
+		return nil
 	}
 	changes, err := object.DiffTree(t1, t2)
 	if err != nil {
