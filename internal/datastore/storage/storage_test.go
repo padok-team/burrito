@@ -256,6 +256,23 @@ var _ = AfterSuite(func() {
 })
 
 var _ = Describe("Storage Backends", func() {
+	It("finds the latest Azure logs written with a relative key", func() {
+		backend, ok := backends["azure"]
+		if !ok {
+			Skip("Backend azure is not available")
+		}
+
+		store := storage.New(config.Config{})
+		store.Backend = backend
+		logs := []byte("attempt 2")
+		Expect(store.PutLogs("ns", "layer", "azure-run", "2", logs)).To(Succeed())
+		DeferCleanup(backend.Delete, "layers/ns/layer/azure-run/2/run.log")
+
+		got, err := store.GetLatestLogs("ns", "layer", "azure-run")
+		Expect(err).NotTo(HaveOccurred())
+		Expect(got).To(Equal(logs))
+	})
+
 	// Using DescribeTable to test multiple backends
 	DescribeTable("List Operation",
 		func(backendName string) {
