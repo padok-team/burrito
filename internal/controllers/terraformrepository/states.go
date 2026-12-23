@@ -2,6 +2,7 @@ package terraformrepository
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -122,7 +123,7 @@ func (s *SyncNeeded) getHandler() Handler {
 			if isSynced {
 				log.Infof("repository %s/%s is in sync with remote for ref %s: rev %s", repository.Namespace, repository.Name, branch.Name, latestRev)
 				branchStates = r.updateBranchState(branchStates, branch.Name, latestRev, SyncStatusSuccess)
-				syncError = r.annotateLayers(gitProvider, layersForRef, latestRev)
+				syncError = errors.Join(syncError, r.annotateLayers(gitProvider, layersForRef, latestRev))
 				continue
 			} else {
 				log.Infof("repository %s/%s is out of sync with remote for ref %s. Syncing...", repository.Namespace, repository.Name, branch.Name)
@@ -147,7 +148,7 @@ func (s *SyncNeeded) getHandler() Handler {
 				branchStates = r.updateBranchState(branchStates, branch.Name, latestRev, SyncStatusSuccess)
 
 				// Add annotation to trigger a sync for all layers that depend on this branch
-				syncError = r.annotateLayers(gitProvider, layersForRef, latestRev)
+				syncError = errors.Join(syncError, r.annotateLayers(gitProvider, layersForRef, latestRev))
 			}
 		}
 		if syncError != nil {
@@ -186,7 +187,7 @@ func (r *Reconciler) updateBranchState(branchStates []configv1alpha1.BranchState
 }
 
 func (r *Reconciler) annotateLayers(gitProvider types.GitProvider, layers []configv1alpha1.TerraformLayer, latestRev string) error {
-	var err error
+	var annotateError error
 	date := r.Clock.Now().Format(time.UnixDate)
 	for _, layer := range layers {
 		ann := map[string]string{}
@@ -211,12 +212,13 @@ func (r *Reconciler) annotateLayers(gitProvider types.GitProvider, layers []conf
 			}
 		}
 
-		err = annotations.Add(context.TODO(), r.Client, &layer, ann)
+		err := annotations.Add(context.TODO(), r.Client, &layer, ann)
 		if err != nil {
+			annotateError = errors.Join(annotateError, err)
 			log.Errorf("could not add annotation to TerraformLayer %s/%s: %s", layer.Namespace, layer.Name, err)
 		} else {
 			log.Infof("layer %s/%s annotated with new revision %s", layer.Namespace, layer.Name, latestRev)
 		}
 	}
-	return err
+	return annotateError
 }
