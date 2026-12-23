@@ -332,7 +332,7 @@ func LayerFilesHaveChanged(layer configv1alpha1.TerraformLayer, changedFiles []s
 	// At last one changed file must be under refresh path
 	for _, f := range changedFiles {
 		f = ensureAbsPath(f)
-		if strings.Contains(f, layer.Spec.Path) {
+		if isUnderPath(f, layer.Spec.Path) {
 			return true
 		}
 		// Check if the file is under an additionnal trigger path
@@ -341,7 +341,7 @@ func LayerFilesHaveChanged(layer configv1alpha1.TerraformLayer, changedFiles []s
 				p = ensureAbsPath(strings.TrimSpace(p))
 				// Handle relative parent paths (like "../")
 				p = filepath.Clean(filepath.Join(layer.Spec.Path, p))
-				if strings.Contains(f, p) {
+				if isUnderPath(f, p) {
 					return true
 				}
 			}
@@ -349,6 +349,14 @@ func LayerFilesHaveChanged(layer configv1alpha1.TerraformLayer, changedFiles []s
 	}
 
 	return false
+}
+
+// isUnderPath reports whether file is dir itself or lives below it, comparing whole
+// path segments so that "layers/app" does not match "layers/app-eu/main.tf".
+func isUnderPath(file, dir string) bool {
+	file = filepath.Clean(ensureAbsPath(file))
+	dir = filepath.Clean(ensureAbsPath(dir))
+	return dir == string(filepath.Separator) || file == dir || strings.HasPrefix(file, dir+string(filepath.Separator))
 }
 
 func ensureAbsPath(input string) string {
