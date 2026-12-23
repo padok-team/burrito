@@ -2,6 +2,7 @@ package terraformrepository_test
 
 import (
 	"context"
+	"errors"
 	"path/filepath"
 	"testing"
 	"time"
@@ -26,6 +27,7 @@ import (
 	"k8s.io/client-go/rest"
 	"k8s.io/client-go/tools/record"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 	"sigs.k8s.io/controller-runtime/pkg/envtest"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 	"sigs.k8s.io/controller-runtime/pkg/log/zap"
@@ -222,6 +224,44 @@ func getResult(name types.NamespacedName) (reconcile.Result, *configv1alpha1.Ter
 	repo := &configv1alpha1.TerraformRepository{}
 	err := k8sClient.Get(context.TODO(), name, repo)
 	return result, repo, reconcileError, err
+}
+
+// failingDatastore fails to check the bundles of a single ref.
+type failingDatastore struct {
+	datastore.Client
+	failingRef string
+}
+
+func (d *failingDatastore) CheckGitBundle(namespace, name, ref, revision string) (bool, error) {
+	if ref == d.failingRef {
+		return false, errors.New("storage backend unavailable")
+	}
+	return d.Client.CheckGitBundle(namespace, name, ref, revision)
+}
+
+// getResultWith reconciles repo-with-multiple-layers, with both of its branches needing a sync, using
+// the given datastore and a client whose calls go through the given interceptors.
+func getResultWith(store datastore.Client, funcs interceptor.Funcs) (reconcile.Result, *configv1alpha1.TerraformRepository, error) {
+	name := types.NamespacedName{Name: "repo-with-multiple-layers", Namespace: "default"}
+	Expect(updateStatus(k8sClient, &repoStatusUpdate{
+		Name:      name.Name,
+		Namespace: name.Namespace,
+		Status: configv1alpha1.TerraformRepositoryStatus{
+			Branches: []configv1alpha1.BranchState{
+				{Name: "branch-1", LastSyncStatus: "failed", LastSyncDate: testTime},
+				{Name: "branch-2", LastSyncStatus: "failed", LastSyncDate: testTime},
+			},
+		},
+	})).To(Succeed())
+	c, err := client.NewWithWatch(cfg, client.Options{Scheme: scheme.Scheme})
+	Expect(err).NotTo(HaveOccurred())
+	r := *reconciler
+	r.Client = interceptor.NewClient(c, funcs)
+	r.Datastore = store
+	result, reconcileError := r.Reconcile(context.TODO(), reconcile.Request{NamespacedName: name})
+	repo := &configv1alpha1.TerraformRepository{}
+	Expect(k8sClient.Get(context.TODO(), name, repo)).To(Succeed())
+	return result, repo, reconcileError
 }
 
 // Helper struct to update the status of a TerraformRepository resource (because we cannot define status in the YAML files).
@@ -837,6 +877,52 @@ var _ = Describe("Run", func() {
 			})
 			It("should set RequeueAfter to OnError", func() {
 				Expect(result.RequeueAfter).To(Equal(reconciler.Config.Controller.Timers.OnError))
+			})
+		})
+		Describe("When the storage fails for a branch and the next branch is synced", Ordered, func() {
+			BeforeAll(func() {
+				store := &failingDatastore{Client: datastore.NewMockClient(), failingRef: "branch-1"}
+				result, repo, reconcileError = getResultWith(store, interceptor.Funcs{})
+			})
+			It("should not return an error", func() {
+				Expect(reconcileError).NotTo(HaveOccurred())
+			})
+			It("should only mark the first branch as failed", func() {
+				Expect(repo.Status.Branches).To(HaveLen(2))
+				Expect(repo.Status.Branches[0].Name).To(Equal("branch-1"))
+				Expect(repo.Status.Branches[0].LastSyncStatus).To(Equal("failed"))
+				Expect(repo.Status.Branches[1].LastSyncStatus).To(Equal("success"))
+			})
+			It("should set RequeueAfter to OnError", func() {
+				Expect(result.RequeueAfter).To(Equal(reconciler.Config.Controller.Timers.OnError))
+			})
+		})
+		Describe("When a layer cannot be annotated and the next layers are", Ordered, func() {
+			It("should set RequeueAfter to OnError", func() {
+				patched := 0
+				result, _, reconcileError = getResultWith(datastore.NewMockClient(), interceptor.Funcs{
+					Patch: func(ctx context.Context, c client.WithWatch, obj client.Object, patch client.Patch, opts ...client.PatchOption) error {
+						patched++
+						if patched == 1 {
+							return errors.New("layer patch failed")
+						}
+						return c.Patch(ctx, obj, patch, opts...)
+					},
+				})
+				Expect(reconcileError).NotTo(HaveOccurred())
+				Expect(patched).To(Equal(3))
+				Expect(result.RequeueAfter).To(Equal(reconciler.Config.Controller.Timers.OnError))
+			})
+		})
+		Describe("When the status of the TerraformRepository cannot be updated", Ordered, func() {
+			It("should return the error", func() {
+				updateError := errors.New("status update failed")
+				_, _, reconcileError = getResultWith(datastore.NewMockClient(), interceptor.Funcs{
+					SubResourceUpdate: func(context.Context, client.Client, string, client.Object, ...client.SubResourceUpdateOption) error {
+						return updateError
+					},
+				})
+				Expect(reconcileError).To(MatchError(updateError))
 			})
 		})
 	})
