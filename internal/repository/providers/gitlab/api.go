@@ -123,13 +123,26 @@ func (api *APIProvider) findManagedNoteID(projectName string, id int64) (int64, 
 			PerPage: 100,
 		},
 	}
+	var currentUser *gitlab.User
 	for {
 		notes, resp, err := api.client.Notes.ListMergeRequestNotes(projectName, id, opts)
 		if err != nil {
 			return 0, err
 		}
 		for _, existingNote := range notes {
-			if existingNote != nil && comment.HasManagedMarker(existingNote.Body) {
+			if existingNote == nil || !comment.HasManagedMarker(existingNote.Body) {
+				continue
+			}
+			// GitLab only lets the author of a note edit it, so a managed note written
+			// by another Burrito instance must be left alone. Each instance tracks and
+			// updates its own note.
+			if currentUser == nil {
+				currentUser, _, err = api.client.Users.CurrentUser()
+				if err != nil {
+					return 0, err
+				}
+			}
+			if existingNote.Author.ID == currentUser.ID {
 				return existingNote.ID, nil
 			}
 		}
