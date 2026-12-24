@@ -83,9 +83,13 @@ func TestAPIProvider_Comment_CreatesNewNoteWhenNoneManaged(t *testing.T) {
 func TestAPIProvider_Comment_EditsExistingManagedNote(t *testing.T) {
 	edited := false
 	mux := http.NewServeMux()
+	mux.HandleFunc("/api/v4/user", func(w http.ResponseWriter, r *http.Request) {
+		require.Equal(t, http.MethodGet, r.Method)
+		fmt.Fprint(w, `{"id": 5, "username": "burrito-bot"}`)
+	})
 	mux.HandleFunc("/api/v4/projects/owner%2Frepo/merge_requests/42/notes", func(w http.ResponseWriter, r *http.Request) {
 		require.Equal(t, http.MethodGet, r.Method)
-		fmt.Fprint(w, `[{"id": 7, "body": "previous body\n\n<!-- burrito:pull-request-comment -->"}]`)
+		fmt.Fprint(w, `[{"id": 7, "body": "previous body\n\n<!-- burrito:pull-request-comment -->", "author": {"id": 5, "username": "burrito-bot"}}]`)
 	})
 	mux.HandleFunc("/api/v4/projects/owner%2Frepo/merge_requests/42/notes/7", func(w http.ResponseWriter, r *http.Request) {
 		require.Equal(t, http.MethodPut, r.Method)
@@ -102,9 +106,13 @@ func TestAPIProvider_Comment_EditsExistingManagedNote(t *testing.T) {
 func TestAPIProvider_Comment_FindsManagedNoteAcrossPages(t *testing.T) {
 	edited := false
 	mux := http.NewServeMux()
+	mux.HandleFunc("/api/v4/user", func(w http.ResponseWriter, r *http.Request) {
+		require.Equal(t, http.MethodGet, r.Method)
+		fmt.Fprint(w, `{"id": 5, "username": "burrito-bot"}`)
+	})
 	mux.HandleFunc("/api/v4/projects/owner%2Frepo/merge_requests/42/notes", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Query().Get("page") == "2" {
-			fmt.Fprint(w, `[{"id": 7, "body": "previous body\n\n<!-- burrito:pull-request-comment -->"}]`)
+			fmt.Fprint(w, `[{"id": 7, "body": "previous body\n\n<!-- burrito:pull-request-comment -->", "author": {"id": 5, "username": "burrito-bot"}}]`)
 			return
 		}
 		w.Header().Set("X-Next-Page", "2")
@@ -121,6 +129,75 @@ func TestAPIProvider_Comment_FindsManagedNoteAcrossPages(t *testing.T) {
 	err := api.Comment(testRepository(), testPullRequest("42"), &fakeComment{body: "hello"})
 	require.NoError(t, err)
 	assert.True(t, edited, "expected the managed note on the second page to be found and edited")
+}
+
+func TestAPIProvider_Comment_CreatesOwnNoteWhenManagedNoteBelongsToAnotherUser(t *testing.T) {
+	created := false
+	mux := http.NewServeMux()
+	mux.HandleFunc("/api/v4/user", func(w http.ResponseWriter, r *http.Request) {
+		require.Equal(t, http.MethodGet, r.Method)
+		fmt.Fprint(w, `{"id": 5, "username": "burrito-bot"}`)
+	})
+	mux.HandleFunc("/api/v4/projects/owner%2Frepo/merge_requests/42/notes", func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet:
+			fmt.Fprint(w, `[{"id": 7, "body": "other instance body\n\n<!-- burrito:pull-request-comment -->", "author": {"id": 9, "username": "other-burrito"}}]`)
+		case http.MethodPost:
+			created = true
+			fmt.Fprint(w, "{}")
+		default:
+			t.Fatalf("unexpected method %s", r.Method)
+		}
+	})
+	mux.HandleFunc("/api/v4/projects/owner%2Frepo/merge_requests/42/notes/7", func(w http.ResponseWriter, r *http.Request) {
+		t.Fatalf("must not edit a note written by another user, got %s", r.Method)
+	})
+
+	api := newTestAPIProvider(t, mux)
+	err := api.Comment(testRepository(), testPullRequest("42"), &fakeComment{body: "hello"})
+	require.NoError(t, err)
+	assert.True(t, created, "expected a new note to be created for the current user")
+}
+
+func TestAPIProvider_Comment_SkipsOtherUsersManagedNoteAndEditsOwn(t *testing.T) {
+	editedOwn := false
+	mux := http.NewServeMux()
+	mux.HandleFunc("/api/v4/user", func(w http.ResponseWriter, r *http.Request) {
+		require.Equal(t, http.MethodGet, r.Method)
+		fmt.Fprint(w, `{"id": 5, "username": "burrito-bot"}`)
+	})
+	mux.HandleFunc("/api/v4/projects/owner%2Frepo/merge_requests/42/notes", func(w http.ResponseWriter, r *http.Request) {
+		require.Equal(t, http.MethodGet, r.Method)
+		fmt.Fprint(w, `[{"id": 7, "body": "other instance body\n\n<!-- burrito:pull-request-comment -->", "author": {"id": 9, "username": "other-burrito"}}, {"id": 8, "body": "previous body\n\n<!-- burrito:pull-request-comment -->", "author": {"id": 5, "username": "burrito-bot"}}]`)
+	})
+	mux.HandleFunc("/api/v4/projects/owner%2Frepo/merge_requests/42/notes/7", func(w http.ResponseWriter, r *http.Request) {
+		t.Fatalf("must not edit a note written by another user, got %s", r.Method)
+	})
+	mux.HandleFunc("/api/v4/projects/owner%2Frepo/merge_requests/42/notes/8", func(w http.ResponseWriter, r *http.Request) {
+		require.Equal(t, http.MethodPut, r.Method)
+		editedOwn = true
+		fmt.Fprint(w, "{}")
+	})
+
+	api := newTestAPIProvider(t, mux)
+	err := api.Comment(testRepository(), testPullRequest("42"), &fakeComment{body: "hello"})
+	require.NoError(t, err)
+	assert.True(t, editedOwn, "expected the current user's managed note to be edited")
+}
+
+func TestAPIProvider_Comment_ReturnsErrorWhenCurrentUserLookupFails(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/api/v4/user", func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusUnauthorized)
+	})
+	mux.HandleFunc("/api/v4/projects/owner%2Frepo/merge_requests/42/notes", func(w http.ResponseWriter, r *http.Request) {
+		require.Equal(t, http.MethodGet, r.Method)
+		fmt.Fprint(w, `[{"id": 7, "body": "previous body\n\n<!-- burrito:pull-request-comment -->", "author": {"id": 5, "username": "burrito-bot"}}]`)
+	})
+
+	api := newTestAPIProvider(t, mux)
+	err := api.Comment(testRepository(), testPullRequest("42"), &fakeComment{body: "hello"})
+	require.Error(t, err)
 }
 
 func TestAPIProvider_ListPullRequests_ReturnsMappedMergeRequests(t *testing.T) {
