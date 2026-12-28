@@ -55,6 +55,8 @@ func BuildGraphFromState(data []byte) ([]byte, error) {
 	byBase := map[string]string{}
 	// full addr -> node ID (its base)
 	byFull := map[string]string{}
+	// configuration addr (module instance keys removed) -> node IDs
+	byConfig := map[string][]string{}
 
 	// Accumulator for grouped nodes
 	groups := map[string]*Node{}
@@ -78,6 +80,8 @@ func BuildGraphFromState(data []byte) ([]byte, error) {
 			}
 			groups[base] = g
 			byBase[base] = g.ID
+			config := resourceConfigAddr(rsrc)
+			byConfig[config] = append(byConfig[config], g.ID)
 		}
 		if len(rsrc.Instances) == 0 {
 			// No instances recorded: treat base as a single instance
@@ -115,6 +119,9 @@ func BuildGraphFromState(data []byte) ([]byte, error) {
 			}
 			for _, dep := range inst.Dependencies {
 				fromIDs := resolveDependencyGrouped(dep, byFull, byBase)
+				if fromIDs == nil {
+					fromIDs = resolveDependencyInModuleInstances(dep, rsrc.Module, byConfig, groups)
+				}
 				for _, from := range fromIDs {
 					if from == "" || from == targetID {
 						continue
@@ -221,6 +228,101 @@ func resolveDependencyGrouped(dep string, byFull map[string]string, byBase map[s
 		return []string{id}
 	}
 	return nil
+}
+
+// resolveDependencyInModuleInstances resolves a dependency on a resource of a
+// module called with count or for_each. Terraform records dependencies as
+// configuration addresses (module.foo.aws_instance.bar), without the module
+// instance keys that the resources themselves are stored under
+// (module.foo[0].aws_instance.bar). Candidates in another instance of a module
+// that the dependent resource itself lives in are dropped, as that module
+// instance only ever refers to its own resources.
+func resolveDependencyInModuleInstances(dep string, module string, byConfig map[string][]string, groups map[string]*Node) []string {
+	steps := moduleSteps(module)
+	var ids []string
+	for _, id := range byConfig[dep] {
+		if sameModuleInstances(steps, moduleSteps(groups[id].Module)) {
+			ids = append(ids, id)
+		}
+	}
+	return ids
+}
+
+// sameModuleInstances reports whether two module paths use the same instance
+// of every module they have in common, from the root down.
+func sameModuleInstances(a, b []string) bool {
+	for i := 0; i < len(a) && i < len(b); i++ {
+		if moduleStepName(a[i]) != moduleStepName(b[i]) {
+			return true
+		}
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}
+
+// resourceConfigAddr is resourceBaseAddr without module instance keys.
+// E.g., module.foo[0].aws_instance.bar becomes module.foo.aws_instance.bar
+func resourceConfigAddr(r Resource) string {
+	steps := moduleSteps(r.Module)
+	for i, step := range steps {
+		steps[i] = moduleStepName(step)
+	}
+	r.Module = strings.Join(steps, ".")
+	return resourceBaseAddr(r)
+}
+
+// moduleSteps splits a module instance address into one step per module.
+// E.g., module.foo[0].module.bar["a.b"] gives module.foo[0] and module.bar["a.b"]
+func moduleSteps(module string) []string {
+	var parts []string
+	start := 0
+	inBrackets, inQuotes, escaped := false, false, false
+	for i := 0; i < len(module); i++ {
+		switch c := module[i]; {
+		case inQuotes:
+			switch {
+			case escaped:
+				escaped = false
+			case c == '\\':
+				escaped = true
+			case c == '"':
+				inQuotes = false
+			}
+		case c == '"':
+			inQuotes = true
+		case c == '[':
+			inBrackets = true
+		case c == ']':
+			inBrackets = false
+		case c == '.' && !inBrackets:
+			parts = append(parts, module[start:i])
+			start = i + 1
+		}
+	}
+	if module != "" {
+		parts = append(parts, module[start:])
+	}
+	// parts alternate between the "module" keyword and the module name
+	steps := make([]string, 0, (len(parts)+1)/2)
+	for i := 0; i+1 < len(parts); i += 2 {
+		steps = append(steps, parts[i]+"."+parts[i+1])
+	}
+	if len(parts)%2 == 1 {
+		// not a module address Terraform would write: keep the rest as is
+		steps = append(steps, parts[len(parts)-1])
+	}
+	return steps
+}
+
+// moduleStepName removes the instance key from a module step.
+// E.g., module.foo[0] becomes module.foo
+func moduleStepName(step string) string {
+	if i := strings.Index(step, "["); i >= 0 {
+		return step[:i]
+	}
+	return step
 }
 
 func normalizeIndex(addr string) string {

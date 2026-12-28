@@ -127,3 +127,100 @@ func TestBuildGraphFromStateRejectsInvalidJSON(t *testing.T) {
 		t.Fatal("expected an error on malformed state, got nil")
 	}
 }
+
+// Resources of a module called with count or for_each are stored under the
+// module instance (module.svc[0]), while dependencies are recorded as
+// configuration addresses (module.svc.null_resource.a), without instance keys.
+func TestBuildGraphFromStateResolvesDependenciesInModuleInstances(t *testing.T) {
+	state := `{
+  "version": 4,
+  "resources": [
+    {"module": "module.svc[0]", "mode": "managed", "type": "null_resource", "name": "a",
+     "instances": [{"attributes": {"id": "1"}}]},
+    {"module": "module.svc[0]", "mode": "managed", "type": "null_resource", "name": "b",
+     "instances": [{"attributes": {"id": "2"}, "dependencies": ["module.svc.null_resource.a"]}]},
+    {"module": "module.svc[1]", "mode": "managed", "type": "null_resource", "name": "a",
+     "instances": [{"attributes": {"id": "3"}}]},
+    {"module": "module.svc[1]", "mode": "managed", "type": "null_resource", "name": "b",
+     "instances": [{"attributes": {"id": "4"}, "dependencies": ["module.svc.null_resource.a"]}]},
+    {"module": "module.env[\"eu.west\"]", "mode": "managed", "type": "null_resource", "name": "p",
+     "instances": [{"attributes": {"id": "5"}}]},
+    {"module": "module.env[\"us\"]", "mode": "managed", "type": "null_resource", "name": "p",
+     "instances": [{"attributes": {"id": "6"}}]},
+    {"module": "module.env[\"eu.west\"].module.inner[0]", "mode": "managed", "type": "null_resource", "name": "c",
+     "instances": [{"attributes": {"id": "7"}, "dependencies": ["module.env.null_resource.p"]}]},
+    {"mode": "managed", "type": "null_resource", "name": "root",
+     "instances": [{"attributes": {"id": "8"}, "dependencies": ["module.svc.null_resource.b"]}]}
+  ]
+}`
+	out, err := BuildGraphFromState([]byte(state))
+	if err != nil {
+		t.Fatalf("BuildGraphFromState returned error: %v", err)
+	}
+	var g Graph
+	if err := json.Unmarshal(out, &g); err != nil {
+		t.Fatalf("output is not a valid Graph: %v", err)
+	}
+	got := map[string]bool{}
+	for _, e := range g.Edges {
+		got[e.From+" -> "+e.To] = true
+	}
+
+	want := []string{
+		// Within a module instance, a dependency points to the same instance.
+		"module.svc[0].null_resource.a -> module.svc[0].null_resource.b",
+		"module.svc[1].null_resource.a -> module.svc[1].null_resource.b",
+		// From outside the module, a dependency points to every instance.
+		"module.svc[0].null_resource.b -> null_resource.root",
+		"module.svc[1].null_resource.b -> null_resource.root",
+		// A child module depends on its own parent instance only.
+		`module.env["eu.west"].null_resource.p -> module.env["eu.west"].module.inner[0].null_resource.c`,
+	}
+	for _, e := range want {
+		if !got[e] {
+			t.Errorf("missing edge %s, got edges: %v", e, g.Edges)
+		}
+	}
+	if len(g.Edges) != len(want) {
+		t.Errorf("got %d edges, want %d: %v", len(g.Edges), len(want), g.Edges)
+	}
+}
+
+func TestModuleSteps(t *testing.T) {
+	cases := []struct {
+		module string
+		steps  []string
+		config string
+	}{
+		{module: "", steps: nil, config: "null_resource.x"},
+		{module: "module.a", steps: []string{"module.a"}, config: "module.a.null_resource.x"},
+		{module: "module.a[0]", steps: []string{"module.a[0]"}, config: "module.a.null_resource.x"},
+		{
+			module: `module.a["x.y"].module.b[12]`,
+			steps:  []string{`module.a["x.y"]`, "module.b[12]"},
+			config: "module.a.module.b.null_resource.x",
+		},
+		{
+			module: `module.a["q\"].z"].module.b`,
+			steps:  []string{`module.a["q\"].z"]`, "module.b"},
+			config: "module.a.module.b.null_resource.x",
+		},
+	}
+	for _, tc := range cases {
+		steps := moduleSteps(tc.module)
+		if len(steps) != len(tc.steps) {
+			t.Errorf("moduleSteps(%q) = %q, want %q", tc.module, steps, tc.steps)
+			continue
+		}
+		for i := range steps {
+			if steps[i] != tc.steps[i] {
+				t.Errorf("moduleSteps(%q) = %q, want %q", tc.module, steps, tc.steps)
+				break
+			}
+		}
+		r := Resource{Module: tc.module, Mode: "managed", Type: "null_resource", Name: "x"}
+		if got := resourceConfigAddr(r); got != tc.config {
+			t.Errorf("resourceConfigAddr(%q) = %q, want %q", tc.module, got, tc.config)
+		}
+	}
+}
