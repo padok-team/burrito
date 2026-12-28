@@ -11,6 +11,7 @@ import (
 	configv1alpha1 "github.com/padok-team/burrito/api/v1alpha1"
 	"github.com/padok-team/burrito/internal/lock"
 	utils "github.com/padok-team/burrito/internal/testing"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/kubernetes/scheme"
 	"k8s.io/client-go/rest"
@@ -137,6 +138,43 @@ var _ = Describe("Lock", func() {
 
 			err = lock.DeleteLock(context.TODO(), k8sClient, mainLayer, mainRun)
 			Expect(err).NotTo(HaveOccurred())
+		})
+	})
+
+	Describe("Taking the lock again", func() {
+		var layer *configv1alpha1.TerraformLayer
+		var run *configv1alpha1.TerraformRun
+		BeforeEach(func() {
+			layer = &configv1alpha1.TerraformLayer{}
+			Expect(k8sClient.Get(context.TODO(), types.NamespacedName{
+				Namespace: "default",
+				Name:      "test",
+			}, layer)).To(Succeed())
+			run = &configv1alpha1.TerraformRun{}
+			Expect(k8sClient.Get(context.TODO(), types.NamespacedName{
+				Namespace: "default",
+				Name:      "test-run",
+			}, run)).To(Succeed())
+			Expect(lock.CreateLock(context.TODO(), k8sClient, layer, run)).To(Succeed())
+			DeferCleanup(func() {
+				Expect(lock.DeleteLock(context.TODO(), k8sClient, layer, run)).To(Succeed())
+			})
+		})
+		It("should succeed for the run that holds it and is still in Initial state", func() {
+			waiting := run.DeepCopy()
+			waiting.Status.State = "Initial"
+			Expect(lock.CreateLock(context.TODO(), k8sClient, layer, waiting)).To(Succeed())
+		})
+		It("should fail for the run that holds it but has no saved state", func() {
+			err := lock.CreateLock(context.TODO(), k8sClient, layer, run)
+			Expect(apierrors.IsAlreadyExists(err)).To(BeTrue())
+		})
+		It("should fail for another run", func() {
+			other := run.DeepCopy()
+			other.UID = "another-run"
+			other.Status.State = "Initial"
+			err := lock.CreateLock(context.TODO(), k8sClient, layer, other)
+			Expect(apierrors.IsAlreadyExists(err)).To(BeTrue())
 		})
 	})
 })
