@@ -62,7 +62,27 @@ func IsLayerLocked(ctx context.Context, c client.Client, layer *configv1alpha1.T
 
 func CreateLock(ctx context.Context, c client.Client, layer *configv1alpha1.TerraformLayer, run *configv1alpha1.TerraformRun) error {
 	leaseLock := getLeaseLock(layer, run)
-	return c.Create(ctx, leaseLock)
+	err := c.Create(ctx, leaseLock)
+	// A run saved as Initial may already hold the lock, if it is waiting for a free runner slot.
+	// With no saved state, the lock may come from a reconciliation whose status is not visible yet.
+	if errors.IsAlreadyExists(err) && run.Status.State == "Initial" {
+		return checkLockOwner(ctx, c, leaseLock, run, err)
+	}
+	return err
+}
+
+// checkLockOwner returns nil if run owns the existing lock, and alreadyExists otherwise.
+func checkLockOwner(ctx context.Context, c client.Client, leaseLock *coordination.Lease, run *configv1alpha1.TerraformRun, alreadyExists error) error {
+	current := &coordination.Lease{}
+	if err := c.Get(ctx, client.ObjectKeyFromObject(leaseLock), current); err != nil {
+		return err
+	}
+	for _, owner := range current.GetOwnerReferences() {
+		if owner.UID == run.UID {
+			return nil
+		}
+	}
+	return alreadyExists
 }
 
 func DeleteLock(ctx context.Context, c client.Client, layer *configv1alpha1.TerraformLayer, run *configv1alpha1.TerraformRun) error {

@@ -1,0 +1,62 @@
+apiVersion: config.terraform.padok.cloud/v1alpha1
+kind: TerraformLayer
+metadata:
+  name: waiting-case-1
+  namespace: default
+spec:
+  branch: main
+  path: waiting-case-one/
+  repository:
+    name: burrito
+    namespace: default
+---
+apiVersion: config.terraform.padok.cloud/v1alpha1
+kind: TerraformLayer
+metadata:
+  name: waiting-case-2
+  namespace: default
+spec:
+  branch: main
+  path: waiting-case-two/
+  remediationStrategy:
+    onError:
+      maxRetries: 0
+  repository:
+    name: burrito
+    namespace: default
+---
+apiVersion: config.terraform.padok.cloud/v1alpha1
+kind: TerraformRun
+metadata:
+  name: waiting-case-lock-1
+  namespace: default
+spec:
+  action: plan
+  layer:
+    name: waiting-case-1
+    namespace: default
+    revision: TEST_REVISION
+---
+apiVersion: config.terraform.padok.cloud/v1alpha1
+kind: TerraformRun
+metadata:
+  name: waiting-case-lock-2
+  namespace: default
+spec:
+  action: plan
+  layer:
+    name: waiting-case-1
+    namespace: default
+    revision: TEST_REVISION
+---
+apiVersion: config.terraform.padok.cloud/v1alpha1
+kind: TerraformRun
+metadata:
+  name: waiting-case-slot
+  namespace: default
+spec:
+  action: plan
+  layer:
+    name: waiting-case-2
+    namespace: default
+    revision: TEST_REVISION

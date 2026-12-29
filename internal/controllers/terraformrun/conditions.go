@@ -31,6 +31,14 @@ func (r *Reconciler) HasStatus(t *configv1alpha1.TerraformRun) (metav1.Condition
 		Status:             metav1.ConditionUnknown,
 		LastTransitionTime: metav1.NewTime(time.Now()),
 	}
+	// A run that could not take the lock or get a free runner slot is saved as Initial without a pod.
+	// It has not started yet, so it has to go through the Initial state again.
+	if t.Status.State == "Initial" && t.Status.RunnerPod == "" {
+		condition.Reason = "HasNoRunnerPod"
+		condition.Message = "This run is still waiting to create its first pod"
+		condition.Status = metav1.ConditionFalse
+		return condition, false
+	}
 	if t.Status.State != "" {
 		condition.Reason = "HasStatus"
 		condition.Message = "This run has a status"
