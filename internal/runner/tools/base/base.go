@@ -20,7 +20,7 @@ func (t *BaseTool) TenvName() string {
 
 func (t *BaseTool) Init(workingDir string) error {
 	t.WorkingDir = workingDir
-	cmd := exec.Command(t.ExecPath, "init", "-no-color", "-upgrade")
+	cmd := exec.Command(t.ExecPath, "init", "-no-color")
 	c.Verbose(cmd)
 	cmd.Dir = workingDir
 	if err := cmd.Run(); err != nil {
