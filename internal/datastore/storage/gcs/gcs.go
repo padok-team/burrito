@@ -70,9 +70,12 @@ func (a *GCS) Set(key string, data []byte, ttl int) error {
 	storageKey := strings.TrimPrefix(key, "/")
 	obj := bucket.Object(storageKey)
 	writer := obj.NewWriter(ctx)
-	defer writer.Close()
 
 	_, err := writer.Write(data)
+	// GCS uploads are asynchronous: only the error returned by Close tells whether the object was stored
+	if closeErr := writer.Close(); err == nil {
+		err = closeErr
+	}
 	if err != nil {
 		return &storageErrors.StorageError{
 			Err: fmt.Errorf("error setting object %s: %w", storageKey, err),
