@@ -28,10 +28,11 @@ func HandleUserInfo(c *echo.Context) error {
 	if c.Get("user_id") == nil {
 		return c.JSON(http.StatusUnauthorized, map[string]string{"error": "User not authenticated"})
 	}
-	userEmail := c.Get("user_email")
-	name := c.Get("user_name")
-	id := c.Get("user_id")
-	picture := c.Get("user_picture")
+	// Only the values present in the session are set: basic auth has no picture, for example
+	email, _ := c.Get("user_email").(string)
+	name, _ := c.Get("user_name").(string)
+	id, _ := c.Get("user_id").(string)
+	picture, _ := c.Get("user_picture").(string)
 
-	return c.JSON(http.StatusOK, map[string]string{"email": userEmail.(string), "name": name.(string), "id": id.(string), "picture": picture.(string)})
+	return c.JSON(http.StatusOK, map[string]string{"email": email, "name": name, "id": id, "picture": picture})
 }
